@@ -1,0 +1,73 @@
+require 'rails_helper'
+
+RSpec.describe User, type: :model do
+  before do
+    @user = FactoryBot.build(:user)
+  end
+
+
+  describe 'ユーザー新規登録' do
+   it 'nicknameが空では登録できない' do   #nicknameが空では登録できない場合のテストコード
+    @user.nickname = ''  #nicknameを空にする
+    @user.valid?  #バリデーションを実行する
+    expect(@user.errors.full_messages).to include("Nickname can't be blank")  #エラーメッセージに「Nickname can't be blank」が含まれているか確認する
+   end
+   it 'emailが空では登録できない' do   #emailが空では登録できない場合のテストコード
+    @user.email = ''  #emailを空にする
+    @user.valid?  #バリデーションを実行する
+    expect(@user.errors.full_messages).to include("Email can't be blank")  #エラーメッセージに「Email can't be blank」が含まれているか確認する
+   end
+  end
+end
+
+
+
+
+@user.password == password_confirmation
+
+# 「あなたのパスワードと確認用パスワードは違いますか？」と聞いているだけ
+@user.password == "違う値" 
+# => Ruby: 「はい、違います（false）」と答えて終わり。
+#    重要: @user 本人のデータは一切書き換わりません！
+
+今の書き方だと、Rubyは「@user.password と password_confirmation は同じですか？」と質問されただけと解釈し、
+@user のデータの中身は一切変更されません。 データが変わっていないので、valid? は true（合格）になり、
+期待しているエラーメッセージが出てきません。
+
+
+# パスワードと確認用パスワードに、わざと違う文字列を代入する
+@user.password = '123456'
+@user.password_confirmation = '1234567'
+
+ 代入（=）が必要な理由
+テストでやりたいことは、「もしデータが不一致の状態だったら、ちゃんとエラーが出るか？」 というシミュレーションです。
+
+そのためには、健康な @user を、無理やり「病気の状態（不一致の状態）」に改造する必要があります。
+
+
+まとめ
+比較 (==): 「違いますか？」と聞くだけ。データは変わらないので、その後の判定結果も変わらない。
+代入 (=): 「違う値にする」。データが変わるので、その後の判定でエラーが出るようになる。
+
+
+はるぽこ
+「たしかにさっきのコードだと「@user = password」に何も代入してないから、
+ただの正常な値を違う値（password_confirmation）と比較しただけになってますね！　
+だからまずエラーの確認したいわけだからとりあえず適当に@user.passwordに数値を代入してから、
+新たに変数「password_confirmation」を定義して、一致してるかどうかをvalid?メソッドで確認しなきゃならないのですね！」
+
+
+
+＊＊Emailの重複のエラーテスト＊＊
+
+正しい手順：実際に「1人目」を登録する
+重複エラー（「そのメアドは既に使われています」）を出させるためには、実際にデータベースに1人目を保存（登録）しておく必要があります。
+
+1. 1人目（@user）を保存する（これでデータベースに1件登録される）。
+2. FactoryBot.build(:user, email: @user.email): 1人目と同じメールアドレスを持った2人目（another_user）を作ります。
+3. 2人目のメアドを、1人目と同じにする。
+4. 2人目を検証する → 「あ、名簿に同じ人がいます！」とエラーになる。
+
+
+
+

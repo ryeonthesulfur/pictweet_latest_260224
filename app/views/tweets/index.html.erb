@@ -1,0 +1,92 @@
+<%= form_with(url: search_tweets_path, local: true, method: :get, class: "search-form") do |form| %>
+  <%= form.text_field :keyword, placeholder: "投稿を検索する", class: "search-input" %>
+  <%= form.submit "検索", class: "search-btn" %>
+<% end %>
+<div class="contents row">
+  <% @tweets.each do |tweet| %>
+    <%= render partial: "tweet", locals: { tweet: tweet } %>
+  <% end %>
+</div>
+
+
+
+
+<%##
+#
+#Prefixのパスは、ルーティング設定によって自動生成される。
+#メリット 直接 "/tweets/search" と書くのと機能は同じですが、
+#Prefix変数を使うことで、将来もしURLの設計が変わっても routes.rb を変更するだけで対応でき、
+#全てのファイルのURLを書き直す必要がなくなるというメリットがあります。
+#
+#
+#
+#各テーブル、tweetsとusersのユーザーidの紐づけ、並びに、モデル同士のアソシエーションもしたため、
+#「tweet.user.nickname」によって、ツイートの投稿者のニックネームを表示させることができるようになった。
+#したがって、新規登録時にニックネームを入力・登録を行っている時点で、
+#各ファイルにおける「:name」の情報は不要となる。
+#これに際して、パスtweetsにおける「new.html.erb」や「edit.html.erb」からも「:name」の入力フォームを削除し、
+#コントローラーのストロングパラメーターからも「:name」を削除した。
+#また、tweetsテーブルのカラムからも「name」を削除した。
+#
+
+
+
+#usersコントローラーの設定にて、「current_user」をデータ取得のメソッドに用いている場合、
+#「投稿者[ニックネーム]」をクリックすると、パスの「users」が
+#ルーティングの「resources :users」に反応して、そこからshowアクションに飛ぶ。
+#しかし、そのshowアクション内で定義されている「@nickname」と「@tweets」のための情報屋が「current_user」になってるから、
+#仮にツイートの投稿者が別の人でも、ログイン中のユーザーのマイページに飛んでしまう。
+#したがって、usersコントローラーのshowアクション内の「current_user」をやめて、「@user = User.find(params[:id])」を加えた。
+#そして、そこから「@nickname = @user.nickname」と「@tweets = @user.tweets」を定義することで、
+#ツイートの投稿者のニックネームとツイートを表示させるようにした。
+
+
+
+
+
+  #「<p>< tweet.text ></p>
+  #       <span class="name">
+  #         tweet.name 
+  #       </span>」のtweetにはなぜ、「show.html.erb」ファイルのように＠がついていないのか？
+
+
+  # 「<p>＜%= @tweet.text %＞</p>
+  #       <span class="name">＜%= @tweet.name %＞
+  #       </span>」
+
+  # この @ がついた変数（@tweet)は、コントローラーからビュー（画面）にデータを渡すための箱です。 
+  # そのため、show.html.erb などのビューファイル側でも、コントローラーで作ったものをそのまま @tweet として使うことができます。
+
+
+
+  # 一方、index アクションでは、すべてのツイートが入った @tweetsをビューに渡しています。
+
+  # 「def index
+  #     @tweets = Tweet.all
+  # end」
+
+  # そして、index.html.erb のビューでは、その「たくさんのデータ（@tweets）」を each を使って一つずつ取り出して処理しています。
+
+  # ＜% @tweets.each do |tweet| %＞
+  # <!-- ここから end までの間は、取り出した1個分を tweet という名前で扱う -->
+  #   <p>＜%= tweet.text %＞</p>
+  # ＜% end %＞
+
+  # ここの |tweet| という記述は、「@tweets の中から1つ取り出して、
+  # このブロック（do〜end）の中だけで tweet という名前（@なし）で使いますよ」 という宣言です。
+  # これをブロック変数（ローカル変数の一種）と呼びます。
+
+
+  # @tweet と tweet の違いについて
+  # @tweet (インスタンス変数):
+  #   コントローラーのアクション内で定義される（例: @tweet = Tweet.find(params[:id])）。
+  #   ビューファイル全体で利用可能。
+  # tweet (ローカル変数):
+  #   eachメソッドなどのブロック内で定義される（例: @tweets.each do |tweet|）。
+  #   そのブロック（do〜end）の中だけで利用可能。
+
+  # まとめ
+  # @ あり (@tweet): コントローラーで用意され、ビュー全体で使える「主役のデータ」。
+  # @ なし (tweet): each ループの中で、リストから1つずつ取り出して一時的に名前をつけた「その場限りのデータ」。
+
+  %>

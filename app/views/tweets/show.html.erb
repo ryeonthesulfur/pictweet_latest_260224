@@ -1,0 +1,90 @@
+<div class="contents row">
+  <div class="content_post" style="background-image: url(<%= @tweet.image %>);">
+  <% if user_signed_in? && current_user.id == @tweet.user_id %>
+    <div class="more">
+      <span><%= image_tag 'arrow_top.png' %></span>
+      <ul class="more_list">
+        <li>
+          <%= link_to '編集', edit_tweet_path(@tweet.id) %>
+        </li>
+        <li>
+          <%= link_to '削除', tweet_path(@tweet.id), data: { turbo_method: :delete } %>
+        </li>
+      </ul>
+    </div>
+  <% end %>
+    <p><%= @tweet.text %></p>
+    <span class="name">
+      <a href="/users/<%= @tweet.user.id %>">
+        <span>投稿者</span><%= @tweet.user.nickname %>
+      </a>
+    </span>
+  </div>
+  <div class="container">
+    <% if user_signed_in? %>
+      <%= form_with(model: [@tweet, @comment], local: true) do |form| %>
+        <%= form.text_area :text, placeholder: "コメントする", rows: "2" %>
+        <%= form.submit "SEND" %>
+      <% end %>
+    <% else %>
+      <strong><p>※※※ コメントの投稿には新規登録/ログインが必要です ※※※</p></strong>
+    <% end %>
+    <div class="comments">
+      <h4>＜コメント一覧＞</h4>
+      <% @comments.each do |comment| %>
+        <p>
+          <strong><%= link_to comment.user.nickname, "/users/#{comment.user_id}" %>：</strong>
+          <%= comment.text %>
+        </p>
+      <% end %>
+    </div>
+  </div>
+</div>
+
+
+
+
+
+=begin
+
+「<%= form_with(model: [@tweet, @comment], local: true) do |form| %>
+  <%= form.text_area :text, placeholder: "コメントする", rows: "2" %>」
+
+  ここから「comment_text」という名前のテキストエリアが生成されます。
+  そして、ユーザーがこのテキストエリアにコメントを入力して送信すると、Railsは自動的に「comment[text]」というパラメータを生成します。
+  さらに、form_withのmodelオプションで@tweetを指定しているため、Railsはこのコメントがどのツイートに対するものかを判断し、「tweet_id」というパラメータも自動的に生成します。
+  つまり、ユーザーがコメントを投稿すると、Railsは以下のようなパラメータをサーバーに送信します：
+
+  {
+    "comment": {
+      "text": "ユーザーが入力したコメントの内容"
+    },
+    "tweet_id": @tweet.id
+  }
+
+  ＊＊なぜ「coment_text」になるのか？＊＊
+  Railsの form_with ヘルパーは、渡されたモデルとカラム名に基づいて、自動的に name 属性と id 属性を生成するルールがあります。
+
+　　　　　モデル: @comment (Commentモデル)
+　　　　　カラム: :text (form.text_area :text の部分)
+
+
+
+
+#form_with(model: [@tweet, @comment]) における @tweet の役割と、Railsがどのように判断しているかについて
+#コメントボタンを押した瞬間にRailsが自動で「tweet_id」に@tweetのidを入れてくれるその仕組みは、
+#このshowファイル内のmodelオプションで@tweetを指定しているからです。
+#ツイートの詳細画面に表示する投稿内容（@tweet）はすでにデータが入っているため、
+#Railsは、この@tweetのidをコメントの「tweet_id」として自動的に関連付けてくれるのです。
+#「@tweet」は、tweetsコントローラーのset_tweetメソッドで定義されているインスタンス変数であり、ツイートの詳細情報を保持しています。
+
+
+#また、ここでの「@comment」は、新しいコメントを作成するためのインスタンス変数であり、
+#tweetsコントローラーのshowアクション内でComment.newによって中身のない新規として定義されています。
+#
+#
+#「詳細」をクリックしたときのURLは、tweet_path(tweet.id)で、「tweet_path」はRailsのルーティングヘルパーで、tweets#showアクションに対応するURLを生成します。
+#ルーティングがtweets#showアクションに対応しているため、RailsはそのURLにアクセスした際にshowアクションを呼び出します。
+#そしてその直前にset_tweetメソッドが呼び出され、@tweetに該当するツイートのデータがセットされます。
+#その後、showアクション内で@tweetと@commentをセットしてからshow.html.erbをレンダリングします。
+#
